@@ -1,6 +1,9 @@
 locals {
   state_machine_name = "${var.name_prefix}-paging"
   state_machine_arn  = "arn:${data.aws_partition.current.partition}:states:${local.region}:${data.aws_caller_identity.current.account_id}:stateMachine:${local.state_machine_name}"
+  # built from the name, not taken from the lambda: otherwise every code update of notify defers the policy
+  # document below to apply time and the plan shows a policy change that is none
+  notify_function_arn = "arn:${data.aws_partition.current.partition}:lambda:${local.region}:${data.aws_caller_identity.current.account_id}:function:${var.name_prefix}-notify"
 
   notify_task = {
     Type     = "Task"
@@ -111,7 +114,7 @@ data "aws_iam_policy_document" "paging" {
   statement {
     sid       = "InvokeNotify"
     actions   = ["lambda:InvokeFunction"]
-    resources = [aws_lambda_function.fn["notify"].arn, "${aws_lambda_function.fn["notify"].arn}:*"]
+    resources = [local.notify_function_arn, "${local.notify_function_arn}:*"]
   }
 
   # step functions log delivery needs these account level actions
